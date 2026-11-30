@@ -2,3 +2,4 @@ chris/
 .env
 .venv/
 __pycache__/
+/var/etl/

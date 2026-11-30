@@ -40,3 +40,11 @@ Le schéma a été installé sur une base de test vide, puis rejoué après inse
 ## Fichiers d’entrée
 
 Les CSV se trouvent sous [`brief/lots_1_et_2/`](../brief/lots_1_et_2/). Chaque lot contient l’état complet de ses fichiers. Le lot 1 fournit les clients, les catégories et les produits. Le fichier des ventes arrive au lot 2.
+
+## Chargement des CSV vers l’OLTP
+
+Le chargeur traite les catégories, les clients, les produits puis les ventes dans une seule transaction PostgreSQL. Pour les trois premiers fichiers, il garde la version la plus récente d’un identifiant en double. Pour les ventes, il ignore les identifiants déjà chargés. Une relance conserve le `date_traitement` des lignes inchangées. Pour tester un jeu de fichiers distinct du brief, ajouter `--source-dir chemin/vers/le/lot` à la commande du README.
+
+- `var/etl/etl_log.csv` cumule les résultats par fichier. `lignes_traitees` compte les lignes lues, y compris les doublons. Le message indique les écritures et les doublons ignorés. L’absence du fichier de ventes au lot 1 est enregistrée avec le statut `skip`.
+- `var/etl/rejets/` contient un CSV par fichier ayant produit des rejets, dans un dossier propre à l’exécution. Chaque rejet contient le numéro de ligne, le motif et les champs CSV d’origine.
+- Une ligne invalide est écartée et le lot peut être validé. Une erreur de fichier ou de base annule les écritures du lot et fait sortir la commande avec un code non nul.

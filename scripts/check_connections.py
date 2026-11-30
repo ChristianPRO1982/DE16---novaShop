@@ -6,7 +6,7 @@ import sys
 import psycopg
 
 
-def check_connection(role: str, default_port: str) -> None:
+def connect_database(role: str, default_port: str) -> psycopg.Connection:
     password_var = f"{role}_PASSWORD"
     password = os.getenv(password_var)
     if not password:
@@ -14,14 +14,20 @@ def check_connection(role: str, default_port: str) -> None:
 
     database = f"novashop_{role.lower()}"
     port = os.getenv(f"{role}_PORT") or default_port
-    with psycopg.connect(
+    return psycopg.connect(
         host="127.0.0.1",
         port=port,
         dbname=database,
         user="postgres",
         password=password,
         connect_timeout=5,
-    ) as connection:
+    )
+
+
+def check_connection(role: str, default_port: str) -> None:
+    database = f"novashop_{role.lower()}"
+    port = os.getenv(f"{role}_PORT") or default_port
+    with connect_database(role, default_port) as connection:
         result = connection.execute("SELECT current_database()").fetchone()
         if result != (database,):
             raise ValueError(f"Base attendue {database}, résultat reçu {result!r}.")

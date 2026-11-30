@@ -28,21 +28,21 @@ Cochez une tâche une fois sa réalisation vérifiée. Les cases sous **Validati
 
 ## 3. Construire l’ETL 1, des CSV vers l’OLTP
 
-- [ ] Lire les CSV en UTF-8 avec virgules et en-têtes, dans l’ordre catégories, clients, produits, puis ventes. Gérer l’absence de `ventes.csv` au lot 1 avec le statut `skip`.
-- [ ] Dédupliquer les clients par `client_id` en conservant la ligne au `updated_at` le plus récent. Normaliser les espaces, mettre le nom en majuscules et donner au prénom une initiale majuscule.
-- [ ] Remplacer le téléphone vide par `NULL`, mettre l’e-mail en minuscules puis rejeter les formats invalides. Vérifier que le code postal contient cinq chiffres et conserve les zéros initiaux.
-- [ ] Convertir `date_naissance` en date et `updated_at` en timestamp. Conserver l’horodatage source et renseigner `date_traitement` avec la date et l’heure réelles du traitement.
-- [ ] Nettoyer les libellés de catégorie et rejeter les libellés vides. Valider le prix des produits, strictement positif et stocké à deux décimales, ainsi que l’existence de leur catégorie.
-- [ ] Insérer ou mettre à jour les clients, les catégories et les produits par leur identifiant métier pour intégrer les changements du lot 2.
-- [ ] Valider les ventes avec les clients et produits chargés, une quantité entière strictement positive et une date valide non future. Comparer le montant au produit de la quantité et du prix avec une tolérance de 0,01.
-- [ ] Insérer les ventes en ignorant les identifiants de vente déjà présents avec `ON CONFLICT DO NOTHING`.
-- [ ] Écrire les lignes rejetées à part avec leur motif et reporter leur nombre dans `lignes_rejetees`. Traiter les doublons et les valeurs manquantes selon les règles de chaque champ pour que le reste du fichier puisse être chargé.
+- [x] Lire les CSV en UTF-8 avec virgules et en-têtes, dans l’ordre catégories, clients, produits, puis ventes. Gérer l’absence de `ventes.csv` au lot 1 avec le statut `skip`.
+- [x] Dédupliquer les clients par `client_id` en conservant la ligne au `updated_at` le plus récent. Normaliser les espaces, mettre le nom en majuscules et donner au prénom une initiale majuscule.
+- [x] Remplacer le téléphone vide par `NULL`, mettre l’e-mail en minuscules puis rejeter les formats invalides. Vérifier que le code postal contient cinq chiffres et conserve les zéros initiaux.
+- [x] Convertir `date_naissance` en date et `updated_at` en timestamp. Conserver l’horodatage source et renseigner `date_traitement` avec la date et l’heure réelles du traitement.
+- [x] Nettoyer les libellés de catégorie et rejeter les libellés vides. Valider le prix des produits, strictement positif et stocké à deux décimales, ainsi que l’existence de leur catégorie.
+- [x] Insérer ou mettre à jour les clients, les catégories et les produits par leur identifiant métier pour intégrer les changements du lot 2.
+- [x] Valider les ventes avec les clients et produits chargés, une quantité entière strictement positive et une date valide non future. Comparer le montant au produit de la quantité et du prix avec une tolérance de 0,01.
+- [x] Insérer les ventes en ignorant les identifiants de vente déjà présents avec `ON CONFLICT DO NOTHING`.
+- [x] Écrire les lignes rejetées à part avec leur motif et reporter leur nombre dans `lignes_rejetees`. Traiter les doublons et les valeurs manquantes selon les règles de chaque champ pour que le reste du fichier puisse être chargé.
 
 **Validation**
 
-- [ ] Sur une base de test, contrôler les volumes OLTP après chaque lot. Le lot 1 donne 500 clients, 8 catégories, 80 produits et 0 vente. Le lot 2 donne 550 clients, 9 catégories, 85 produits et 5 000 ventes.
-- [ ] Vérifier un code postal commençant par zéro, un téléphone vide et les mises à jour du lot 2. Tester aussi des entrées invalides sur des fichiers de test séparés et vérifier leurs motifs de rejet.
-- [ ] Rejouer le lot 2 sur la base de test et confirmer qu’aucune vente n’est ajoutée en double.
+- [x] Sur une base de test, contrôler les volumes OLTP après chaque lot. Le lot 1 donne 500 clients, 8 catégories, 80 produits et 0 vente. Le lot 2 donne 550 clients, 9 catégories, 85 produits et 5 000 ventes.
+- [x] Vérifier un code postal commençant par zéro, un téléphone vide et les mises à jour du lot 2. Tester aussi des entrées invalides sur des fichiers de test séparés et vérifier leurs motifs de rejet.
+- [x] Rejouer le lot 2 sur la base de test et confirmer qu’aucune vente n’est ajoutée en double.
 
 ## 4. Construire l’ETL 2 et l’entrepôt OLAP
 
