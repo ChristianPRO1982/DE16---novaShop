@@ -58,6 +58,7 @@ Cochez une tâche une fois sa réalisation vérifiée. Les cases sous **Validati
 - [ ] Sur un environnement de recette vide, traiter le lot 1 de bout en bout puis le lot 2. Comparer les volumes aux cibles ci-dessous.
 - [ ] Retrouver l’ancienne et la nouvelle adresse d’un client et l’ancienne et la nouvelle catégorie d’un produit recatégorisé. Vérifier qu’une seule version est courante par identifiant métier et que le renommage d’une catégorie écrase son ancien libellé.
 - [ ] Vérifier que les ventes référencent des clés de dimensions existantes et que rejouer le lot 2 ne crée ni vente en double ni version dbt supplémentaire.
+- [ ] Vérifier que les ventes référencent des clés de dimensions existantes et que rejouer le lot 2 ne crée ni vente en double ni version dbt supplémentaire.
 
 | Table OLAP | Après le lot 1 | Après le lot 2 |
 | --- | ---: | ---: |
