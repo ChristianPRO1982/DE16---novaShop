@@ -17,14 +17,14 @@ Cochez une tâche une fois sa réalisation vérifiée. Les cases sous **Validati
 
 ## 2. Modéliser et créer la base OLTP
 
-- [ ] Écrire le schéma SQL des tables `clients`, `categories`, `produits` et `ventes`, avec une clé primaire sur l’identifiant métier de chaque table.
-- [ ] Définir les clés étrangères de `produits` vers `categories` et de `ventes` vers `clients` et `produits`.
-- [ ] Définir les types adaptés aux dates, horodatages, quantités et montants. Stocker le code postal en texte sur cinq caractères et les prix avec deux décimales.
-- [ ] Prévoir `updated_at` pour les fichiers qui le fournissent et `date_traitement` dans chaque table pour tracer l’heure réelle du traitement.
+- [x] Écrire le schéma SQL des tables `clients`, `categories`, `produits` et `ventes`, avec une clé primaire sur l’identifiant métier de chaque table.
+- [x] Définir les clés étrangères de `produits` vers `categories` et de `ventes` vers `clients` et `produits`.
+- [x] Définir les types adaptés aux dates, horodatages, quantités et montants. Stocker le code postal en texte sur cinq caractères et les prix avec deux décimales.
+- [x] Prévoir `updated_at` pour les fichiers qui le fournissent et `date_traitement` dans chaque table pour tracer l’heure réelle du traitement.
 
 **Validation**
 
-- [ ] Le schéma s’installe sur une base vide et les contraintes empêchent les clés en double et les références orphelines.
+- [x] Le schéma s’installe sur une base vide, conserve les données à la relance et rejette les clés en double et les références orphelines.
 
 ## 3. Construire l’ETL 1, des CSV vers l’OLTP
 

@@ -9,7 +9,7 @@ Le dépôt contient l’environnement local de la chaîne de données NovaShop e
 
 ## Démarrage local
 
-Installer Docker avec Compose v2 et [uv](https://docs.astral.sh/uv/).
+Installer Docker avec Compose v2, Bash et [uv](https://docs.astral.sh/uv/).
 
 Depuis la racine du dépôt, créer le fichier de configuration local une seule fois.
 
@@ -19,12 +19,16 @@ cp .env.example .env
 
 Renseigner deux mots de passe de développement dans `.env`. Les ports par défaut sont `5433` pour l’OLTP et `5434` pour l’OLAP. Adapter ces valeurs dans `.env` si les ports sont déjà utilisés.
 
+Depuis la racine du dépôt, rendre le lanceur exécutable si nécessaire, puis lancer l’installation.
+
 ```sh
-docker compose up -d --wait
-uv run --locked --env-file .env python scripts/check_connections.py
+chmod +x scripts/install.sh
+./scripts/install.sh
 ```
 
-Le script affiche une ligne `OK` par base après avoir vérifié son nom. Pour arrêter les conteneurs en conservant les données, utiliser `docker compose down`.
+Le script démarre PostgreSQL, vérifie les deux connexions et installe le schéma OLTP. Il peut être rejoué et s’arrête à la première erreur. Les étapes numérotées de `scripts/` peuvent aussi être lancées individuellement avec Bash depuis la racine.
+
+Pour arrêter les conteneurs en conservant les données, utiliser `docker compose down`.
 
 ## Organisation du dépôt
 
@@ -33,7 +37,8 @@ Le script affiche une ligne `OK` par base après avoir vérifié son nom. Pour a
 | [`brief/`](brief/) | Sujet de l’école et CSV d’entrée des deux lots. |
 | [`docs/`](docs/README.md) | Documentation de développement et paramètres de connexion. |
 | [`rendu/`](rendu/README.md) | Réponses et livrables à remettre à l’école. |
-| [`scripts/`](scripts/) | Outils de développement, dont le contrôle des connexions PostgreSQL. |
+| [`scripts/`](scripts/) | Installation locale et contrôle des connexions PostgreSQL. |
+| [`sql/`](sql/) | Schéma SQL de la base OLTP. |
 | [`compose.yaml`](compose.yaml) et [`.env.example`](.env.example) | Services Docker et modèle de configuration locale. Les mots de passe sont renseignés dans `.env`, ignoré par Git. |
 | [`pyproject.toml`](pyproject.toml) et [`uv.lock`](uv.lock) | Version de Python et dépendances du projet. |
 | [`roadmap.md`](roadmap.md) | Suivi des étapes et de leur validation. |

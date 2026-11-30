@@ -21,6 +21,16 @@ Avec `--wait`, Docker Compose attend que `pg_isready` confirme la disponibilité
 
 Le démarrage a été testé avec deux volumes vierges. Les deux connexions ont abouti. Un mot de passe OLTP erroné a provoqué un échec explicite, et le script a tout de même validé la connexion OLAP.
 
+## Schéma OLTP
+
+Les quatre tables se trouvent dans `public` sur `novashop_oltp`. Les clés primaires reprennent les identifiants des CSV en `BIGINT`. Un produit référence une catégorie et une vente référence un client et un produit. PostgreSQL refuse la suppression d’une ligne encore référencée. [Script SQL](../sql/oltp/schema.sql)
+
+- Les dates de naissance et de vente utilisent `DATE`. Le code postal reste un texte de cinq chiffres pour conserver les zéros initiaux. Le téléphone accepte `NULL`.
+- Les prix et les montants utilisent `NUMERIC` à deux décimales. Le prix et la quantité doivent être strictement positifs, et le libellé d’une catégorie doit contenir autre chose que des espaces.
+- `updated_at` conserve l’horodatage source sans fuseau pour les clients, les catégories et les produits. L’ETL renseignera `date_traitement` avec l’instant du chargement dans les quatre tables.
+
+Le schéma a été installé sur une base de test vide, puis rejoué après insertion de données. Les données ont été conservées, et les tests ont confirmé le rejet des doublons de clé primaire, des références orphelines et des valeurs contraires aux contraintes.
+
 ## Intégration de dbt et d’Airflow
 
 - Configurer la cible dbt sur `novashop_olap`. L’ETL 2 rendra les données OLTP accessibles dans l’OLAP avant l’exécution des modèles et snapshots.
