@@ -1,8 +1,12 @@
 # Documentation de développement
 
+- [Architecture et modèle en flocon](architecture.md)
+- [Guide d’exploitation](exploitation.md)
+- [Recette de bout en bout](../rendu/recette.md)
+
 ## Connexions PostgreSQL
 
-Le script de contrôle utilise les paramètres ci-dessous. Ils serviront aussi aux futurs ETL lancés depuis la machine hôte.
+Le script de contrôle initial se connecte en tant que `postgres`. Les chargeurs utilisent les mêmes adresses avec le compte de service.
 
 | Paramètre | OLTP | OLAP |
 | --- | --- | --- |
@@ -12,6 +16,8 @@ Le script de contrôle utilise les paramètres ci-dessous. Ils serviront aussi a
 | Hôte et port depuis le réseau Compose | `oltp:5432` | `olap:5432` |
 | Compte d’initialisation local | `postgres` | `postgres` |
 | Variable du mot de passe dans `.env` | `OLTP_PASSWORD` | `OLAP_PASSWORD` |
+| Compte des ETL, de dbt et d’Airflow | `etl_novashop` | `etl_novashop` |
+| Variable du mot de passe ETL | `OLTP_ETL_PASSWORD` | `OLAP_ETL_PASSWORD` |
 
 Chaque conteneur initialise sa base et son mot de passe lorsque son volume est vide. Pour changer le mot de passe après l’initialisation, le modifier dans PostgreSQL puis mettre sa valeur à jour dans `.env`.
 
@@ -33,9 +39,26 @@ Le schéma a été installé sur une base de test vide, puis rejoué après inse
 
 ## Intégration de dbt et d’Airflow
 
-- Configurer la cible dbt sur `novashop_olap`. L’ETL 2 rendra les données OLTP accessibles dans l’OLAP avant l’exécution des modèles et snapshots.
+- Le profil dbt cible `novashop_olap`. Le lanceur transmet le mot de passe de `.env` à dbt comme variable secrète.
 - Prévoir deux connexions PostgreSQL dans Airflow, `novashop_oltp` et `novashop_olap`. Dans chaque connexion, renseigner l’hôte et le port selon l’emplacement d’Airflow, puis indiquer la base, le compte et le mot de passe correspondants.
-- Créer les rôles `engineer` et `analyst` à l’étape de configuration des accès.
+
+## Droits PostgreSQL
+
+| Rôle | Accès |
+| --- | --- |
+| `engineer` | Propriétaire des objets NovaShop dans les deux bases. Les comptes ingénieurs et le compte ETL prennent ce rôle à la connexion. |
+| `analyst` | Lecture des tables actuelles et futures du schéma `mart` dans l’OLAP. |
+| `postgres` | Installation des bases et administration des accès. |
+
+Les deux rôles collectifs sont sans connexion directe. Le compte analyste dispose d’un identifiant sur l’instance OLAP. Les schémas `staging` et `snapshots` sont réservés aux ingénieurs. Les tables créées par dbt dans `mart` héritent des droits de lecture d’`analyst`.
+
+Avant la bascule sur un environnement déjà utilisé, attendre la fin de tout DAG actif, arrêter le service Airflow et suspendre les chargements manuels. Après la configuration, recréer Airflow pour lui transmettre les mots de passe techniques.
+
+```sh
+docker compose -f compose.yaml -f compose.airflow.yaml stop airflow
+# Exécuter la commande de configuration des accès du README.
+AIRFLOW_UID="$(id -u)" docker compose -f compose.yaml -f compose.airflow.yaml up -d --build airflow
+```
 
 ## Fichiers d’entrée
 
@@ -48,3 +71,29 @@ Le chargeur traite les catégories, les clients, les produits puis les ventes da
 - `var/etl/etl_log.csv` cumule les résultats par fichier. `lignes_traitees` compte les lignes lues, y compris les doublons. Le message indique les écritures et les doublons ignorés. L’absence du fichier de ventes au lot 1 est enregistrée avec le statut `skip`.
 - `var/etl/rejets/` contient un CSV par fichier ayant produit des rejets, dans un dossier propre à l’exécution. Chaque rejet contient le numéro de ligne, le motif et les champs CSV d’origine.
 - Une ligne invalide est écartée et le lot peut être validé. Une erreur de fichier ou de base annule les écritures du lot et fait sortir la commande avec un code non nul.
+
+## Entrepôt OLAP
+
+Le chargeur copie les quatre tables OLTP depuis une même vue transactionnelle de la source. Le schéma `staging` est rafraîchi dans une transaction OLAP. Une copie qui échoue préserve le staging précédent. Une fois la copie validée, `dbt build` exécute les snapshots, les modèles et les tests dans l’ordre de leurs dépendances.
+
+- `snapshots` garde les versions des clients et des produits. La stratégie `check` compare les champs métier. Les dates de validité correspondent aux passages de dbt.
+- Dans `mart`, `dim_client` et `dim_produit` reprennent les clés stables des versions dbt. `dim_categorie` expose le libellé courant et se rattache à `dim_produit` par `categorie_id`.
+- `dim_date` couvre tous les jours entre la première et la dernière vente. La semaine suit la numérotation ISO, de 1 pour lundi à 7 pour dimanche.
+- `fct_ventes` ajoute les identifiants de vente absents et mémorise les versions client et produit courantes au moment du chargement. Une relance conserve les rattachements déjà enregistrés.
+
+Si dbt échoue, corriger la cause et relancer le chargeur avec le même état OLTP. Les modèles dbt sont validés individuellement. Conserver l’OLTP au lot 1 jusqu’à la réussite du premier passage OLAP permet de vérifier l’historisation du lot 2.
+
+## Orchestration Airflow
+
+Le service utilise l’utilisateur local pour écrire sous `var/`. L’interface écoute sur `127.0.0.1:8080` par défaut. Modifier `AIRFLOW_PORT` dans `.env` si le port est occupé. Le compte est `admin`. Pour récupérer le mot de passe généré au premier démarrage, exécuter depuis la racine.
+
+```sh
+docker compose -f compose.yaml -f compose.airflow.yaml exec -T airflow \
+  cat /opt/airflow/simple_auth_manager_passwords.json.generated
+```
+
+Le DAG traite un seul lot prêt par exécution. Après un échec, corriger les fichiers du lot, conserver son marqueur `.ready` et déclencher une nouvelle exécution. Les lots déjà traités portent `.done`. Pour reproduire l’historisation des lots du brief, utiliser des bases de recette vierges et déposer les lots par ordre. Sur les mêmes bases, réserver les chargeurs manuels aux périodes où le DAG est inactif.
+
+Le journal partagé `var/etl/etl_log.csv` indique le DAG et la tâche qui traite chaque fichier. Les compteurs OLAP portent sur les entrées lues dans PostgreSQL. Les détails de dbt se trouvent dans les logs Airflow et sous `var/airflow/dbt/`. Un déclenchement sans lot prêt est visible comme `skipped` dans Airflow.
+
+Créer un webhook entrant dans le canal Slack choisi, puis enregistrer son URL dans `SLACK_WEBHOOK_URL` dans `.env`. Le message d’échec identifie le DAG, la tâche et l’exécution. Recréer le service après un changement de configuration avec `docker compose -f compose.yaml -f compose.airflow.yaml up -d airflow`.

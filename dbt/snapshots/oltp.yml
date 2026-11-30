@@ -1,0 +1,16 @@
+snapshots:
+  - name: snap_clients
+    relation: source('oltp', 'clients')
+    config:
+      schema: snapshots
+      unique_key: client_id
+      strategy: check
+      check_cols: [nom, prenom, email, telephone, adresse, ville, code_postal, date_naissance]
+
+  - name: snap_produits
+    relation: source('oltp', 'produits')
+    config:
+      schema: snapshots
+      unique_key: produit_id
+      strategy: check
+      check_cols: [libelle, categorie_id, prix]

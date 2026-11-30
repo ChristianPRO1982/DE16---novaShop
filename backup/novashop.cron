@@ -1,0 +1,5 @@
+SHELL=/bin/bash
+PATH=/usr/local/bin:/usr/bin:/bin
+
+0 21 * * * postgres /usr/local/bin/backup_olap snapshots
+30 21 * * 0 postgres /usr/local/bin/backup_olap full

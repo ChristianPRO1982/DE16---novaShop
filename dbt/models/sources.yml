@@ -1,0 +1,10 @@
+version: 2
+
+sources:
+  - name: oltp
+    schema: staging
+    tables:
+      - name: categories
+      - name: clients
+      - name: produits
+      - name: ventes

@@ -1,0 +1,13 @@
+novashop:
+  target: local
+  outputs:
+    local:
+      type: postgres
+      host: "{{ env_var('OLAP_HOST', '127.0.0.1') }}"
+      port: "{{ env_var('OLAP_PORT', '5434') | int }}"
+      user: etl_novashop
+      password: "{{ env_var('DBT_ENV_SECRET_OLAP_PASSWORD') }}"
+      dbname: novashop_olap
+      schema: mart
+      threads: 2
+      connect_timeout: 5

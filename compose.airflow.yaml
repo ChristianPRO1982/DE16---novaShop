@@ -1,0 +1,34 @@
+services:
+  airflow:
+    build:
+      context: .
+      dockerfile: airflow/Dockerfile
+    command: standalone
+    user: "${AIRFLOW_UID:-50000}:0"
+    depends_on:
+      oltp:
+        condition: service_healthy
+      olap:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${AIRFLOW_PORT:-8080}:8080"
+    environment:
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/novashop/airflow/dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: "admin:admin"
+      OLTP_HOST: oltp
+      OLTP_PORT: "5432"
+      OLTP_ETL_PASSWORD: ${OLTP_ETL_PASSWORD:?Renseigner OLTP_ETL_PASSWORD dans .env}
+      OLAP_HOST: olap
+      OLAP_PORT: "5432"
+      OLAP_ETL_PASSWORD: ${OLAP_ETL_PASSWORD:?Renseigner OLAP_ETL_PASSWORD dans .env}
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+      DBT_LOG_PATH: /opt/novashop/var/airflow/dbt/logs
+      DBT_TARGET_PATH: /opt/novashop/var/airflow/dbt/target
+    volumes:
+      - airflow_data:/opt/airflow
+      - ./var:/opt/novashop/var
+
+volumes:
+  airflow_data:

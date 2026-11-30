@@ -1,0 +1,19 @@
+services:
+  backup:
+    build:
+      context: .
+      dockerfile: backup/Dockerfile
+    depends_on:
+      olap:
+        condition: service_healthy
+    volumes:
+      - olap_backups:/var/lib/novashop/backups
+      - type: bind
+        source: ./var/backup/.pgpass
+        target: /run/secrets/novashop-pgpass
+        read_only: true
+        bind:
+          create_host_path: false
+
+volumes:
+  olap_backups:

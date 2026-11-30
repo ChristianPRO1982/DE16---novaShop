@@ -3,3 +3,11 @@ chris/
 .venv/
 __pycache__/
 /var/etl/
+/var/inbox/
+/var/airflow/
+/var/backup/
+/var/sla/
+/var/recette/
+/dbt/logs/
+/dbt/target/
+/dbt/.user.yml

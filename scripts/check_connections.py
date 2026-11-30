@@ -6,8 +6,11 @@ import sys
 import psycopg
 
 
-def connect_database(role: str, default_port: str) -> psycopg.Connection:
-    password_var = f"{role}_PASSWORD"
+ETL_USER = "etl_novashop"
+
+
+def connect_database(role: str, default_port: str, *, admin: bool = False) -> psycopg.Connection:
+    password_var = f"{role}_PASSWORD" if admin else f"{role}_ETL_PASSWORD"
     password = os.getenv(password_var)
     if not password:
         raise ValueError(f"Renseigner {password_var} dans .env.")
@@ -15,10 +18,10 @@ def connect_database(role: str, default_port: str) -> psycopg.Connection:
     database = f"novashop_{role.lower()}"
     port = os.getenv(f"{role}_PORT") or default_port
     return psycopg.connect(
-        host="127.0.0.1",
+        host=os.getenv(f"{role}_HOST") or "127.0.0.1",
         port=port,
         dbname=database,
-        user="postgres",
+        user="postgres" if admin else ETL_USER,
         password=password,
         connect_timeout=5,
     )
@@ -27,11 +30,12 @@ def connect_database(role: str, default_port: str) -> psycopg.Connection:
 def check_connection(role: str, default_port: str) -> None:
     database = f"novashop_{role.lower()}"
     port = os.getenv(f"{role}_PORT") or default_port
-    with connect_database(role, default_port) as connection:
+    with connect_database(role, default_port, admin=True) as connection:
         result = connection.execute("SELECT current_database()").fetchone()
         if result != (database,):
             raise ValueError(f"Base attendue {database}, résultat reçu {result!r}.")
-    print(f"{role} OK · {database} sur 127.0.0.1:{port}")
+    host = os.getenv(f"{role}_HOST") or "127.0.0.1"
+    print(f"{role} OK · {database} sur {host}:{port}")
 
 
 def main() -> int:

@@ -46,19 +46,18 @@ Cochez une tâche une fois sa réalisation vérifiée. Les cases sous **Validati
 
 ## 4. Construire l’ETL 2 et l’entrepôt OLAP
 
-- [ ] Rendre les données nettoyées de l’OLTP accessibles à dbt depuis l’OLAP et déclarer les sources correspondantes.
-- [ ] Configurer `snap_clients` et `snap_produits` avec la stratégie dbt `check`, respectivement sur `client_id` et `produit_id`. Comparer les colonnes métier et exclure les horodatages techniques et l’horodatage source de la comparaison.
-- [ ] Construire `dim_client` et `dim_produit` en SCD type 2 avec une ligne par version, ses dates de validité, un indicateur de version courante et des clés de substitution stables `client_sk` et `produit_sk`.
-- [ ] Construire `dim_categorie` en SCD type 1 et y rattacher `dim_produit` pour former le flocon.
-- [ ] Construire `dim_date` avec une ligne par jour entre la première et la dernière vente, année, trimestre, mois et jour de la semaine. Gérer le lot 1 sans vente.
-- [ ] Construire `fct_ventes` en incrémental au grain d’une ligne par vente. Calculer `date_id` depuis `date_vente` et rattacher chaque nouvelle vente aux versions courantes du client et du produit lors du chargement.
+- [x] Rendre les données nettoyées de l’OLTP accessibles à dbt depuis l’OLAP et déclarer les sources correspondantes.
+- [x] Configurer `snap_clients` et `snap_produits` avec la stratégie dbt `check`, respectivement sur `client_id` et `produit_id`. Comparer les colonnes métier et exclure les horodatages techniques et l’horodatage source de la comparaison.
+- [x] Construire `dim_client` et `dim_produit` en SCD type 2 avec une ligne par version, ses dates de validité, un indicateur de version courante et des clés de substitution stables `client_sk` et `produit_sk`.
+- [x] Construire `dim_categorie` en SCD type 1 et y rattacher `dim_produit` pour former le flocon.
+- [x] Construire `dim_date` avec une ligne par jour entre la première et la dernière vente, année, trimestre, mois et jour de la semaine. Gérer le lot 1 sans vente.
+- [x] Construire `fct_ventes` en incrémental au grain d’une ligne par vente. Calculer `date_id` depuis `date_vente` et rattacher chaque nouvelle vente aux versions courantes du client et du produit lors du chargement.
 
 **Validation**
 
-- [ ] Sur un environnement de recette vide, traiter le lot 1 de bout en bout puis le lot 2. Comparer les volumes aux cibles ci-dessous.
-- [ ] Retrouver l’ancienne et la nouvelle adresse d’un client et l’ancienne et la nouvelle catégorie d’un produit recatégorisé. Vérifier qu’une seule version est courante par identifiant métier et que le renommage d’une catégorie écrase son ancien libellé.
-- [ ] Vérifier que les ventes référencent des clés de dimensions existantes et que rejouer le lot 2 ne crée ni vente en double ni version dbt supplémentaire.
-- [ ] Vérifier que les ventes référencent des clés de dimensions existantes et que rejouer le lot 2 ne crée ni vente en double ni version dbt supplémentaire.
+- [x] Sur un environnement de recette vide, traiter le lot 1 de bout en bout puis le lot 2. Comparer les volumes aux cibles ci-dessous.
+- [x] Retrouver l’ancienne et la nouvelle adresse d’un client et l’ancienne et la nouvelle catégorie d’un produit recatégorisé. Vérifier qu’une seule version est courante par identifiant métier et que le renommage d’une catégorie écrase son ancien libellé.
+- [x] Vérifier que les ventes référencent des clés de dimensions existantes et que rejouer le lot 2 ne crée ni vente en double ni version dbt supplémentaire.
 
 | Table OLAP | Après le lot 1 | Après le lot 2 |
 | --- | ---: | ---: |
@@ -69,55 +68,58 @@ Cochez une tâche une fois sa réalisation vérifiée. Les cases sous **Validati
 
 ## 5. Orchestrer, journaliser et alerter
 
-- [ ] Définir la fréquence du DAG Airflow et enchaîner le chargement OLTP, le transfert vers l’OLAP, les snapshots dbt, les dimensions et les faits.
-- [ ] Alimenter `etl_log.csv` avec une ligne par fichier pour chaque étape qui le traite. Reporter le `dag_id` dans `pipeline` et le `task_id` dans `etape`.
-- [ ] Renseigner toutes les colonnes du journal dans l’ordre demandé.  
+- [x] Définir la fréquence du DAG Airflow et enchaîner le chargement OLTP, le transfert vers l’OLAP, les snapshots dbt, les dimensions et les faits.
+- [x] Alimenter `etl_log.csv` avec une ligne par fichier pour chaque étape qui le traite. Reporter le `dag_id` dans `pipeline` et le `task_id` dans `etape`.
+- [x] Renseigner toutes les colonnes du journal dans l’ordre demandé.
+
   `date_traitement,pipeline,etape,fichier_entree,cible,heure_debut,heure_fin,duree_s,lignes_traitees,lignes_rejetees,statut,message`
-- [ ] Consigner les statuts `ok`, `skip` et `error`, avec les volumes et un message exploitable. Configurer une alerte Slack en cas d’échec, avec le nom du pipeline et l’étape en cause.
+- [x] Consigner les statuts `ok`, `skip` et `error`, avec les volumes et un message exploitable. Configurer une alerte Slack en cas d’échec, avec le nom du pipeline et l’étape en cause.
 
 **Validation**
 
-- [ ] Exécuter le DAG sur les deux lots en recette et retrouver les écritures `ok` et le `skip` du fichier de ventes au lot 1.
-- [ ] Provoquer un échec contrôlé en recette et vérifier l’entrée `error`, le message Slack et l’arrêt des tâches qui dépendent de l’étape en échec.
+- [x] Exécuter le DAG sur les deux lots en recette et retrouver les écritures `ok` et le `skip` du fichier de ventes au lot 1.
+- [x] Provoquer un échec contrôlé en recette et vérifier l’entrée `error`, le message reçu par le simulateur Slack et l’arrêt des tâches qui dépendent de l’étape en échec.
+
+La réception dans un canal Slack réel reste à vérifier après configuration du webhook.
 
 ## 6. Configurer les accès et documenter le RGPD
 
-- [ ] Créer les rôles PostgreSQL `engineer` et `analyst` et les attribuer à des utilisateurs nominatifs.
-- [ ] Donner à `engineer` les droits de lecture, de création, de modification et de suppression sur les deux bases sans statut de superutilisateur.
-- [ ] Donner à `analyst` uniquement le droit de lire l’OLAP et lui retirer tout droit de connexion à l’OLTP. Prévoir les droits de lecture sur les futures tables OLAP.
-- [ ] Recenser les données personnelles et leurs copies dans les sources, les bases, les snapshots, les rejets et les sauvegardes. Documenter les accès, la durée de conservation et le traitement d’une demande d’effacement.
+- [x] Créer les rôles PostgreSQL `engineer` et `analyst` et les attribuer à des utilisateurs nominatifs.
+- [x] Donner à `engineer` les droits de lecture, de création, de modification et de suppression sur les deux bases sans statut de superutilisateur.
+- [x] Donner à `analyst` un accès en lecture seule aux tables actuelles et futures du schéma `mart`. Vérifier le refus de connexion à l’OLTP.
+- [x] Recenser les données personnelles et leurs copies dans les sources, les bases, les snapshots, les rejets et les sauvegardes. Documenter les accès, la durée de conservation et le traitement d’une demande d’effacement.
 
 **Validation**
 
-- [ ] Tester avec les comptes nominatifs. Un `engineer` peut réaliser les opérations prévues sur les deux bases. Un `analyst` peut lire l’OLAP, ses écritures sont refusées et sa connexion à l’OLTP échoue.
+- [x] Tester avec les comptes nominatifs. Un `engineer` peut réaliser les opérations prévues sur les deux bases. Un `analyst` peut lire l’OLAP, ses écritures sont refusées et sa connexion à l’OLTP échoue.
 
 ## 7. Automatiser et vérifier les sauvegardes
 
-- [ ] Utiliser `pg_dump` pour une sauvegarde complète de l’OLAP et pour une sauvegarde partielle du schéma choisi, par exemple celui des snapshots.
-- [ ] Configurer `.pgpass` pour l’utilisateur qui lance les sauvegardes, avec des permissions restreintes et des mots de passe absents des scripts et commandes.
-- [ ] Planifier les deux sauvegardes à des fréquences différentes avec cron. Écrire les fichiers horodatés dans un dossier dédié.
+- [x] Utiliser `pg_dump` pour une sauvegarde complète de l’OLAP et pour une sauvegarde partielle du schéma choisi, par exemple celui des snapshots.
+- [x] Configurer `.pgpass` pour l’utilisateur qui lance les sauvegardes, avec des permissions restreintes et des mots de passe absents des scripts et commandes.
+- [x] Planifier les deux sauvegardes à des fréquences différentes avec cron. Écrire les fichiers horodatés dans un dossier dédié.
 
 **Validation**
 
-- [ ] Vérifier que les tâches cron produisent les deux types de sauvegardes.
-- [ ] Restaurer les deux types de sauvegardes dans des environnements de test adaptés et contrôler les objets et les données restaurés, notamment l’historique.
+- [x] Vérifier que les tâches cron produisent les deux types de sauvegardes.
+- [x] Restaurer les deux types de sauvegardes dans des environnements de test adaptés et contrôler les objets et les données restaurés, notamment l’historique.
 
 ## 8. Définir et suivre les engagements de service
 
-- [ ] Rédiger avec les mots de l’équipe la différence entre un SLA (engagement de service), un SLO (objectif mesurable) et un SLI (indicateur mesuré).
-- [ ] Choisir quelques indicateurs calculables depuis `etl_log.csv` et les bases, par exemple la fraîcheur des données, le taux de réussite, la durée des traitements ou le taux de rejet.
-- [ ] Documenter pour chaque indicateur sa source, sa formule, sa fenêtre de mesure et sa cible. Afficher les valeurs mesurées et leurs cibles dans un tableau de bord.
+- [x] Rédiger avec les mots de l’équipe la différence entre un SLA (engagement de service), un SLO (objectif mesurable) et un SLI (indicateur mesuré).
+- [x] Choisir quelques indicateurs calculables depuis `etl_log.csv` et les bases, par exemple la fraîcheur des données, le taux de réussite, la durée des traitements ou le taux de rejet.
+- [x] Documenter pour chaque indicateur sa source, sa formule, sa fenêtre de mesure et sa cible. Afficher les valeurs mesurées et leurs cibles dans un tableau de bord.
 
 **Validation**
 
-- [ ] Comparer des valeurs affichées avec les données sources et vérifier qu’un écart à une cible est visible.
+- [x] Comparer des valeurs affichées avec les données sources et vérifier qu’un écart à une cible est visible.
 
 ## 9. Finaliser la documentation et la recette
 
-- [ ] Documenter l’architecture, le schéma en flocon, les commandes de lancement et la procédure de traitement d’un nouveau lot.
-- [ ] Documenter les opérations de maintenance, notamment le diagnostic d’un échec, la relance d’un lot et la restauration de l’OLAP.
-- [ ] Consigner les résultats de recette des deux lots, de la relance, des contrôles d’accès, de l’alerte Slack et des restaurations.
+- [x] Documenter l’architecture, le schéma en flocon, les commandes de lancement et la procédure de traitement d’un nouveau lot.
+- [x] Documenter les opérations de maintenance, notamment le diagnostic d’un échec, la relance d’un lot et la restauration de l’OLAP.
+- [x] Consigner les résultats de recette des deux lots, de la relance, des contrôles d’accès, de l’alerte Slack et des restaurations.
 
 **Validation**
 
-- [ ] Une autre personne de l’équipe peut suivre la documentation, reproduire la recette et retrouver les traces de chaque contrôle.
+- [x] Une autre personne de l’équipe peut suivre la documentation, reproduire la recette et retrouver les traces de chaque contrôle.

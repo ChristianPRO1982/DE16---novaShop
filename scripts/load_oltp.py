@@ -3,6 +3,7 @@
 import argparse
 import csv
 import fcntl
+import os
 import re
 import sys
 from dataclasses import dataclass, field
@@ -48,6 +49,7 @@ class FileReport:
     status: str = "ok"
     message: str = ""
     rejects: list = field(default_factory=list)
+    target: str = ""
 
     def finish(self):
         self.finished = datetime.now(UTC)
@@ -260,8 +262,9 @@ def append_log(target, reports, processed_at):
             writer.writerow(LOG_COLUMNS)
         for report in reports:
             writer.writerow((
-                processed_at.isoformat(), "novashop_csv_to_oltp", f"charger_{report.table}",
-                str(report.path), f"oltp.{report.table}", report.started.isoformat(),
+                processed_at.isoformat(), os.getenv("NOVASHOP_PIPELINE", "novashop_csv_to_oltp"),
+                os.getenv("NOVASHOP_STEP") or f"charger_{report.table}",
+                str(report.path), report.target or f"oltp.{report.table}", report.started.isoformat(),
                 report.finished.isoformat(), f"{report.duration:.3f}", report.read,
                 len(report.rejects), report.status, report.message,
             ))
@@ -311,9 +314,11 @@ def load_lot(lot, source, journal):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("lot", choices=("lot1", "lot2"))
+    parser.add_argument("lot", metavar="lotN")
     parser.add_argument("--source-dir", type=Path)
     args = parser.parse_args()
+    if not re.fullmatch(r"lot[1-9][0-9]*", args.lot):
+        parser.error("le lot doit être nommé lotN, avec N entier positif")
     source = args.source_dir or ROOT / "brief/lots_1_et_2" / args.lot
     try:
         OUTPUT.mkdir(parents=True, exist_ok=True)
