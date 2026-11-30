@@ -3,6 +3,7 @@
 import argparse
 import csv
 import fcntl
+import json
 import os
 import re
 import sys
@@ -33,12 +34,15 @@ LOG_COLUMNS = (
     "lignes_rejetees", "statut", "message",
 )
 CENT = Decimal("0.01")
+EMAIL_ATOM = r"[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+"
+DOMAIN_LABEL = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?"
+EMAIL = re.compile(rf"{EMAIL_ATOM}(?:\.{EMAIL_ATOM})*@{DOMAIN_LABEL}(?:\.{DOMAIN_LABEL})+")
 
 
 @dataclass
 class FileReport:
     table: str
-    path: Path
+    path: Path | str
     started: datetime = field(default_factory=lambda: datetime.now(UTC))
     clock: float = field(default_factory=monotonic)
     finished: datetime | None = None
@@ -107,7 +111,7 @@ def transform(table, row, category_ids, client_ids, prices, today):
 
     if table == "clients":
         email = row["email"].lower()
-        if not re.fullmatch(r"[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+", email):
+        if len(email) > 254 or len(email.split("@", 1)[0]) > 64 or not EMAIL.fullmatch(email):
             raise ValueError("email invalide")
         if not re.fullmatch(r"[0-9]{5}", row["code_postal"]):
             raise ValueError("code_postal invalide (cinq chiffres attendus)")
@@ -246,14 +250,17 @@ def load_file(connection, report, lot, processed_at, today, reject_dir):
         reject_dir.mkdir(parents=True, exist_ok=True)
         with (reject_dir / report.path.name).open("w", encoding="utf-8", newline="") as target:
             writer = csv.writer(target)
-            writer.writerow(["numero_ligne", "motif", *header])
-            writer.writerows([line, reason, *raw] for line, reason, raw in sorted(report.rejects))
+            writer.writerow(["numero_ligne", "motif", *header, "champs_supplementaires"])
+            for line, reason, raw in sorted(report.rejects):
+                fields = raw[:len(header)] + [""] * max(0, len(header) - len(raw))
+                extras = json.dumps(raw[len(header):], ensure_ascii=False) if len(raw) > len(header) else ""
+                writer.writerow([line, reason, *fields, extras])
     if values:
         report.written = insert_rows(connection, table, [*columns, "date_traitement"], values)
     report.message = f"{report.written} lignes écrites, {report.duplicates} doublons ignorés"
 
 
-def append_log(target, reports, processed_at):
+def append_log(target, reports, processed_at, *, pipeline="novashop_csv_to_oltp", step=None):
     fcntl.flock(target, fcntl.LOCK_EX)
     try:
         target.seek(0, 2)
@@ -262,8 +269,8 @@ def append_log(target, reports, processed_at):
             writer.writerow(LOG_COLUMNS)
         for report in reports:
             writer.writerow((
-                processed_at.isoformat(), os.getenv("NOVASHOP_PIPELINE", "novashop_csv_to_oltp"),
-                os.getenv("NOVASHOP_STEP") or f"charger_{report.table}",
+                processed_at.isoformat(), os.getenv("NOVASHOP_PIPELINE", pipeline),
+                os.getenv("NOVASHOP_STEP") or step or f"charger_{report.table}",
                 str(report.path), report.target or f"oltp.{report.table}", report.started.isoformat(),
                 report.finished.isoformat(), f"{report.duration:.3f}", report.read,
                 len(report.rejects), report.status, report.message,

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NovaShop · Suivi du service</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f2f5f7; color: #142737; font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 72rem; margin: auto; padding: clamp(1rem, 4vw, 3rem); }
+  header { margin-bottom: 2rem; border-bottom: 2px solid #1d5075; }
+  h1 { margin: 0; font-size: clamp(1.8rem, 4vw, 2.7rem); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; }
+  .card { background: white; border: 1px solid #c3d0d9; border-radius: 0.75rem; padding: 1.4rem; }
+  h2 { font-size: 1.15rem; margin: 0; }
+  .value { font-size: 2.4rem; font-weight: 700; margin: .15em 0; font-variant-numeric: tabular-nums; }
+  .status { display: inline-block; border-radius: .35rem; padding: .15rem .5rem; margin: 0; font-weight: 650; }
+  .ok { background: #dcf2e4; color: #135234; }
+  .outside { background: #fbe1dd; color: #8b2227; }
+  .neutral { background: #e8edf2; color: #354b5c; }
+  .unavailable { background: #faeccd; color: #714510; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: .25rem .75rem; margin-bottom: 0; }
+  dt { font-weight: 650; }
+  dd { margin: 0; }
+</style>
+<main>
+  <header>
+    <h1>NovaShop · Suivi du service</h1>
+    <p>Généré le <time datetime="2026-11-30T17:18:35.436731+00:00">30/11/2026 à 18:18:35 CET</time></p>
+  </header>
+  <section class="grid" aria-label="Indicateurs de service">
+    <article class="card">
+        <h2>Réussite des traitements par fichier</h2>
+        <p class="value">97,06 %</p>
+        <p class="status outside">Hors cible</p>
+        <p>66 réussites · 2 erreurs · 1 skip exclus</p>
+        <dl><dt>Cible</dt><dd>≥ 99 %</dd>
+        <dt>Fenêtre</dt><dd>30 jours glissants</dd>
+        <dt>Source</dt><dd>Journal ETL · fichiers</dd></dl>
+        </article>
+<article class="card">
+        <h2>Taux de rejet CSV</h2>
+        <p class="value">0,00 %</p>
+        <p class="status ok">Dans la cible</p>
+        <p>0 rejets / 11 884 lignes lues dans les fichiers OLTP validés</p>
+        <dl><dt>Cible</dt><dd>≤ 1 %</dd>
+        <dt>Fenêtre</dt><dd>30 jours glissants</dd>
+        <dt>Source</dt><dd>Journal ETL · OLTP</dd></dl>
+        </article>
+<article class="card">
+        <h2>Durée des lots OLTP · P95</h2>
+        <p class="value">0,198 s</p>
+        <p class="status ok">Dans la cible</p>
+        <p>3 lots OLTP validés</p>
+        <dl><dt>Cible</dt><dd>≤ 30 s</dd>
+        <dt>Fenêtre</dt><dd>30 jours glissants</dd>
+        <dt>Source</dt><dd>Journal ETL · OLTP</dd></dl>
+        </article>
+<article class="card">
+        <h2>Couverture des ventes OLAP</h2>
+        <p class="value">100,00 %</p>
+        <p class="status ok">Dans la cible</p>
+        <p>5 000 ventes sur 5 000 · 0 manquantes · 0 inattendues</p>
+        <dl><dt>Cible</dt><dd>100 % et 0 vente inattendue</dd>
+        <dt>Fenêtre</dt><dd>État courant</dd>
+        <dt>Source</dt><dd>PostgreSQL · OLTP et OLAP</dd></dl>
+        </article>
+  </section>
+</main>
+</html>

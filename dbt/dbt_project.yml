@@ -2,7 +2,7 @@ name: novashop
 version: '0.1.0'
 config-version: 2
 profile: novashop
-require-dbt-version: [">=1.10.0", "<1.11.0"]
+require-dbt-version: [">=1.12.0", "<1.13.0"]
 
 flags:
   send_anonymous_usage_stats: false

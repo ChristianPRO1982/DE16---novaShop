@@ -4,8 +4,9 @@ import argparse
 import os
 import subprocess
 import sys
-from pathlib import Path
+from contextlib import ExitStack
 from datetime import UTC, datetime
+from pathlib import Path
 
 import psycopg
 from psycopg import sql
@@ -85,30 +86,45 @@ def run_stage(destination, stage, reports):
     return run_dbt(DBT_COMMANDS[stage])
 
 
-def run_logged_stage(stage, source):
+def run_logged_stages(stages, source):
+    OUTPUT.mkdir(parents=True, exist_ok=True)
+    with (OUTPUT / "etl_log.csv").open("a", encoding="utf-8", newline="") as journal, ExitStack() as stack:
+        destination = None
+        for stage in stages:
+            started, reports = stage_reports(stage, source)
+            try:
+                if destination is None:
+                    destination = stack.enter_context(connect_database("OLAP", "5434"))
+                    destination.autocommit = True
+                    destination.execute("SELECT pg_advisory_lock(73104)")
+                result = run_stage(destination, stage, reports)
+                message = f"{stage} terminé" if result == 0 else f"dbt a échoué (code {result})"
+            except (OSError, ValueError, psycopg.Error) as error:
+                print(f"Échec du chargement OLAP · {error}", file=sys.stderr)
+                message = f"{stage} a échoué ({type(error).__name__})"
+                result = 1
+            for report in reports.values():
+                report.status = "error" if result else "ok"
+                report.message = message
+                report.finish()
+            append_log(journal, reports.values(), started, pipeline="novashop_oltp_to_olap", step=stage)
+            if result:
+                return result
+            print(message, flush=True)
+    return 0
+
+
+def stage_reports(stage, source):
     started = datetime.now(UTC)
     reports = {
-        table: FileReport(table, source / f"{table}.csv", target=target)
+        table: FileReport(
+            table,
+            source / f"{table}.csv" if source else f"oltp://novashop_oltp/public/{table}",
+            target=target,
+        )
         for table, target in STAGES[stage].items()
     }
-    OUTPUT.mkdir(parents=True, exist_ok=True)
-    with (OUTPUT / "etl_log.csv").open("a", encoding="utf-8", newline="") as journal:
-        try:
-            with connect_database("OLAP", "5434") as destination:
-                destination.autocommit = True
-                destination.execute("SELECT pg_advisory_lock(73104)")
-                result = run_stage(destination, stage, reports)
-            message = f"{stage} terminé" if result == 0 else f"dbt a échoué (code {result})"
-        except (OSError, ValueError, psycopg.Error) as error:
-            print(f"Échec du chargement OLAP · {error}", file=sys.stderr)
-            message = f"{stage} a échoué ({type(error).__name__})"
-            result = 1
-        for report in reports.values():
-            report.status = "error" if result else "ok"
-            report.message = message
-            report.finish()
-        append_log(journal, reports.values(), started)
-        return result
+    return started, reports
 
 
 def main() -> int:
@@ -116,19 +132,9 @@ def main() -> int:
     parser.add_argument("--stage", choices=STAGES)
     parser.add_argument("--source-dir", type=Path)
     args = parser.parse_args()
-    if bool(args.stage) != bool(args.source_dir):
-        parser.error("--stage et --source-dir sont requis ensemble")
+    stages = (args.stage,) if args.stage else STAGES
     try:
-        if args.stage:
-            return run_logged_stage(args.stage, args.source_dir)
-        with connect_database("OLAP", "5434") as destination:
-            destination.autocommit = True
-            # Garder le verrou de session pendant le commit du staging et le build.
-            destination.execute("SELECT pg_advisory_lock(73104)")
-            copy_oltp_to_olap(destination)
-            print("Copie OLTP → OLAP validée dans staging.", flush=True)
-
-            return run_dbt(["build"])
+        return run_logged_stages(stages, args.source_dir)
     except (OSError, ValueError, psycopg.Error) as error:
         print(f"Échec du chargement OLAP · {error}", file=sys.stderr)
         return 1

@@ -8,7 +8,7 @@ Le dépôt contient l’environnement local de la chaîne de données NovaShop, 
 
 - **PostgreSQL 17 avec Docker Compose.** Le brief prévoit deux bases distinctes, `novashop_oltp` et `novashop_olap`. Chacune tourne dans son propre conteneur, avec un volume persistant et la possibilité de redémarrer séparément.
 - **Python 3.12 avec uv et psycopg.** Les chargeurs utilisent psycopg pour écrire dans PostgreSQL. uv verrouille les dépendances Python et dbt.
-- **dbt Core avec l’adaptateur PostgreSQL.** dbt historise les clients et les produits et construit l’entrepôt en flocon.
+- **dbt Core 1.12 avec l’adaptateur PostgreSQL.** dbt historise les clients et les produits et construit l’entrepôt en flocon.
 
 ## Démarrage local
 
@@ -59,21 +59,21 @@ Le journal et les fichiers de rejet se trouvent dans `var/etl/`. [Détails du ch
 Une fois le lot 1 chargé dans l’OLTP, copier les données dans l’OLAP et exécuter dbt.
 
 ```sh
-uv run --locked --env-file .env python scripts/load_olap.py
+uv run --locked --env-file .env python scripts/load_olap.py --source-dir brief/lots_1_et_2/lot1
 ```
 
 Attendre la réussite de ce premier passage pour que dbt enregistre les versions du lot 1, puis charger le lot 2 et reconstruire les modèles.
 
 ```sh
 uv run --locked --env-file .env python scripts/load_oltp.py lot2
-uv run --locked --env-file .env python scripts/load_olap.py
+uv run --locked --env-file .env python scripts/load_olap.py --source-dir brief/lots_1_et_2/lot2
 ```
 
 Les dimensions et les ventes sont consultables dans le schéma `mart` de `novashop_olap`. [Architecture de l’entrepôt](docs/README.md#entrepôt-olap)
 
 ## Orchestrer avec Airflow
 
-Une fois le schéma OLTP installé, démarrer le service local Airflow depuis la racine.
+Une fois le schéma OLTP installé et les accès configurés, démarrer le service local Airflow depuis la racine.
 
 ```sh
 mkdir -p var/inbox var/etl

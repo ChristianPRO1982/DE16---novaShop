@@ -1,6 +1,6 @@
 # NovaShop — Engagements et indicateurs de service
 
-Le **SLA** est l’engagement annoncé aux utilisateurs du service. Dans cet exercice, NovaShop s’engage à suivre la fiabilité des chargements, la qualité des données, les délais de traitement et la disponibilité des ventes dans l’entrepôt. Un **SLO** fixe le résultat attendu, par exemple un taux de réussite d’au moins 99 %. Le **SLI** est la valeur observée, par exemple 98 % sur les 30 derniers jours.
+Le **SLA** est l’engagement annoncé à l’équipe qui exploite les données. Pour cet exercice, NovaShop s’engage à respecter les cibles ci-dessous et à signaler les écarts dans le tableau de bord. Lorsqu’une cible est dépassée, l’équipe consulte le journal, identifie la cause et régénère le rapport après correction. Un **SLO** fixe le résultat attendu, par exemple un taux de réussite d’au moins 99 %. Le **SLI** est la valeur observée, par exemple 98 % sur les 30 derniers jours.
 
 | SLI | Source et formule | Fenêtre | SLO |
 | --- | --- | --- | --- |

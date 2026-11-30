@@ -69,12 +69,14 @@ Les CSV se trouvent sous [`brief/lots_1_et_2/`](../brief/lots_1_et_2/). Chaque l
 Le chargeur traite les catégories, les clients, les produits puis les ventes dans une seule transaction PostgreSQL. Pour les trois premiers fichiers, il garde la version la plus récente d’un identifiant en double. Pour les ventes, il ignore les identifiants déjà chargés. Une relance conserve le `date_traitement` des lignes inchangées. Pour tester un jeu de fichiers distinct du brief, ajouter `--source-dir chemin/vers/le/lot` à la commande du README.
 
 - `var/etl/etl_log.csv` cumule les résultats par fichier. `lignes_traitees` compte les lignes lues, y compris les doublons. Le message indique les écritures et les doublons ignorés. L’absence du fichier de ventes au lot 1 est enregistrée avec le statut `skip`.
-- `var/etl/rejets/` contient un CSV par fichier ayant produit des rejets, dans un dossier propre à l’exécution. Chaque rejet contient le numéro de ligne, le motif et les champs CSV d’origine.
+- `var/etl/rejets/` contient un CSV par fichier ayant produit des rejets, dans un dossier propre à l’exécution. Chaque rejet contient le numéro de ligne, le motif et les champs CSV d’origine. Si une ligne a trop de champs, le surplus est conservé sous forme de liste JSON dans `champs_supplementaires`.
 - Une ligne invalide est écartée et le lot peut être validé. Une erreur de fichier ou de base annule les écritures du lot et fait sortir la commande avec un code non nul.
 
 ## Entrepôt OLAP
 
-Le chargeur copie les quatre tables OLTP depuis une même vue transactionnelle de la source. Le schéma `staging` est rafraîchi dans une transaction OLAP. Une copie qui échoue préserve le staging précédent. Une fois la copie validée, `dbt build` exécute les snapshots, les modèles et les tests dans l’ordre de leurs dépendances.
+Le chargeur copie les quatre tables OLTP depuis une même vue transactionnelle de la source. Le schéma `staging` est rafraîchi dans une transaction OLAP. Une copie qui échoue préserve le staging précédent. Une fois la copie validée, dbt exécute les snapshots, les dimensions et les faits avec leurs tests.
+
+En lancement manuel, le pipeline `novashop_oltp_to_olap` écrit aussi une entrée par source et par étape dans `var/etl/etl_log.csv`. Passer `--source-dir` avec le dossier du lot dont provient l’état actuel de l’OLTP pour renseigner les chemins des CSV dans le journal. Sans cette option, le journal identifie les tables lues dans l’OLTP.
 
 - `snapshots` garde les versions des clients et des produits. La stratégie `check` compare les champs métier. Les dates de validité correspondent aux passages de dbt.
 - Dans `mart`, `dim_client` et `dim_produit` reprennent les clés stables des versions dbt. `dim_categorie` expose le libellé courant et se rattache à `dim_produit` par `categorie_id`.

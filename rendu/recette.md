@@ -6,6 +6,7 @@ Depuis le dépôt, créer une copie de recette sans données locales ni fichiers
 
 ```bash
 recette=$(mktemp -d /tmp/novashop-recette.XXXXXXXX)
+set -o pipefail
 tar --exclude='dbt/target' --exclude='dbt/logs' --exclude='dbt/.user.yml' \
   --exclude='__pycache__' -cf - airflow backup brief dbt scripts sql compose*.yaml \
   .dockerignore .env.example pyproject.toml uv.lock | tar -xf - -C "$recette"
@@ -45,6 +46,9 @@ PY
 
 cat > recette.compose.yaml <<'YAML'
 services:
+  airflow:
+    environment:
+      AIRFLOW__SCHEDULER__USE_JOB_SCHEDULE: "false"
   slack-mock:
     image: python:3.12-slim
     command: ["python", "/recette/webhook.py"]
@@ -62,17 +66,16 @@ af() {
 }
 
 sql() {
-  db="$1"
+  local db="$1"
   shift
   dc exec -T "$db" psql -U postgres -d "novashop_$db" -At -v ON_ERROR_STOP=1 -c "$1"
 }
 
 dc up -d --build airflow slack-mock
 af dags list
-af dags unpause novashop_pipeline
 ```
 
-Attendre que `af dags list` affiche `novashop_pipeline` avant de l’activer. Les fichiers et les résultats de cette recette sont séparés par le répertoire temporaire et le nom de projet Compose.
+Attendre que `af dags list` affiche `novashop_pipeline`, puis exécuter `af dags unpause novashop_pipeline`. La surcharge Compose de recette laisse le déclenchement aux commandes manuelles pour associer chaque lot à son exécution. [Paramètre Airflow](https://airflow.apache.org/docs/apache-airflow/3.4.0/configurations-ref.html#use-job-schedule)
 
 ## 2. Charger les lots et vérifier l’historisation
 
@@ -82,7 +85,7 @@ touch var/inbox/lot1/.ready
 af dags trigger novashop_pipeline -r final_lot1
 ```
 
-Attendre `var/inbox/lot1/.done`. Relever les volumes avec ces deux commandes.
+Vérifier le statut `success` avec `af dags state novashop_pipeline final_lot1` et la présence de `var/inbox/lot1/.done`. Relever les volumes avec ces deux commandes.
 
 ```bash
 sql oltp 'SELECT (SELECT count(*) FROM clients), (SELECT count(*) FROM produits),
@@ -93,7 +96,7 @@ sql olap 'SELECT (SELECT count(*) FROM mart.dim_client), (SELECT count(*) FROM m
 grep 'lot1/ventes.csv' var/etl/etl_log.csv
 ```
 
-Le journal indique `skip` pour les ventes du lot 1 à l’étape `charger_oltp`. Charger ensuite le lot 2 et attendre `var/inbox/lot2/.done`, puis rejouer les deux requêtes de volumes.
+Le journal indique `skip` pour les ventes du lot 1 à l’étape `charger_oltp`. Charger ensuite le lot 2, attendre la réussite de `final_lot2` et le marqueur `var/inbox/lot2/.done`, puis rejouer les deux requêtes de volumes.
 
 ```bash
 cp -r brief/lots_1_et_2/lot2 var/inbox/
@@ -127,17 +130,23 @@ mv var/inbox/lot2/.done var/inbox/lot2/.ready
 af dags trigger novashop_pipeline -r final_relance
 ```
 
-Après le retour du marqueur `.done`, vérifier que `test "$avant" = "$(empreinte)"` réussit. Les états des tâches sont accessibles avec `af tasks states-for-dag-run novashop_pipeline final_relance` et les journaux dbt sous `var/airflow/dbt/`.
+Après la réussite de `final_relance` et le retour du marqueur `.done`, vérifier que `test "$avant" = "$(empreinte)"` réussit. Les états des tâches sont accessibles avec `af tasks states-for-dag-run novashop_pipeline final_relance` et les journaux dbt sous `var/airflow/dbt/`.
 
 ## 3. Vérifier les droits et l’alerte
 
-Se connecter comme ingénieur et créer une table dans chaque base de recette, puis annuler la transaction. Les commandes demandent le mot de passe nominatif.
+Se connecter comme ingénieur et vérifier la création, la modification et la suppression d’une table dans chaque base de recette. Les commandes demandent le mot de passe nominatif.
 
 ```bash
-dc exec oltp psql -h 127.0.0.1 -U emma_recette -d novashop_oltp -W -v ON_ERROR_STOP=1 \
-  -c 'SELECT session_user, current_user' -c 'BEGIN; CREATE TABLE public.recette_droits (n int); ROLLBACK'
-dc exec olap psql -h 127.0.0.1 -U emma_recette -d novashop_olap -W -v ON_ERROR_STOP=1 \
-  -c 'SELECT session_user, current_user' -c 'BEGIN; CREATE TABLE mart.recette_droits (n int); ROLLBACK'
+verifier_ingenieur() {
+  dc exec "$1" psql -h 127.0.0.1 -U emma_recette -d "novashop_$1" -W -v ON_ERROR_STOP=1 \
+    -c 'SELECT session_user, current_user, rolsuper FROM pg_roles WHERE rolname = current_user' \
+    -c "BEGIN; CREATE TABLE $2.recette_droits (n int);
+        INSERT INTO $2.recette_droits VALUES (1);
+        ALTER TABLE $2.recette_droits ADD COLUMN note text;
+        DROP TABLE $2.recette_droits; ROLLBACK"
+}
+verifier_ingenieur oltp public
+verifier_ingenieur olap mart
 dc exec olap psql -h 127.0.0.1 -U alice_recette -d novashop_olap -W \
   -c 'SELECT count(*) FROM mart.fct_ventes'
 dc exec olap psql -h 127.0.0.1 -U alice_recette -d novashop_olap -W \
@@ -179,11 +188,13 @@ uv run --locked --env-file .env python scripts/generate_sla_report.py
 
 Suivre la [restauration isolée](../docs/sauvegardes.md#restaurer-dans-un-conteneur-de-recette-isolé) avec les noms d’archives relevés dans le volume. Ouvrir `var/sla/index.html` et vérifier la couverture des ventes. Le taux de réussite du journal peut être hors cible après l’échec volontaire.
 
+Pour vérifier le déclenchement automatique sans attendre les horaires normaux, modifier les cinq champs de calendrier des deux tâches dans le fichier `backup/novashop.cron` de la copie de recette en `* * * * *`. Reconstruire le service avec `dc up -d --build backup`, puis attendre l’apparition de deux nouvelles entrées `ok` dans le [journal de sauvegarde](../docs/sauvegardes.md). Le dépôt conserve les horaires normaux.
+
 Une fois les vérifications terminées, arrêter et supprimer uniquement les ressources du projet temporaire avec `dc down --volumes`. Retirer `.env` et `var/backup/.pgpass` de la copie de recette.
 
 ## Résultats observés
 
-La recette du 30 novembre 2026 a utilisé un projet Compose vierge, les CSV du brief et un conteneur PostgreSQL 17 sans réseau pour la restauration.
+La recette du 30 novembre 2026 a utilisé un projet Compose vierge, les CSV du brief et un conteneur PostgreSQL 17 sans réseau pour la restauration. Le projet a été rejoué avec dbt Core 1.12.7 et l’adaptateur PostgreSQL 1.11.0. Une migration séparée d’un entrepôt déjà chargé avec dbt 1.10 a conservé les versions et les rattachements existants.
 
 | Contrôle | Lot 1 | Lot 2 |
 | --- | ---: | ---: |
@@ -194,6 +205,8 @@ La recette du 30 novembre 2026 a utilisé un projet Compose vierge, les CSV du b
 | --- | --- | --- |
 | Historisation | 40 changements d’adresse et 10 recatégorisations détectés. Les bornes des anciennes et nouvelles versions se rejoignent. | Requêtes d’historisation de la section 2 et logs dbt. |
 | Relance du lot 2 | Empreinte identique avant et après sur les versions client, les versions produit et les faits. Les 20 tests dbt sont passés. | Requête d’empreinte et exécution `final_relance`. |
+| Chargement OLAP manuel | Les quatre étapes OLAP ont été journalisées avec et sans le dossier source. La relance a conservé l’empreinte. | Pipeline `novashop_oltp_to_olap` dans le [journal de recette](preuves/etl_log.csv). |
+| Lignes CSV invalides | Deux lignes avec un mauvais nombre de champs et deux e-mails mal formés ont été rejetés. Les champs en trop sont conservés dans la sortie de rejet. | [Extrait des rejets](preuves/rejets.csv). |
 | Accès | DDL validé pour l’ingénieur sur les deux bases. L’analyste a lu les 5 000 ventes. Écriture, lecture des snapshots et connexion OLTP refusées. | Sorties PostgreSQL de la section 3. |
 | Lot 3 incomplet | `charger_oltp` a échoué sur `clients.csv`. Les tâches aval sont restées bloquées et `.ready` a été conservé. Le simulateur a reçu un POST unique. | Exécution `final_echec`, journal ETL et `var/recette/slack.jsonl`. |
 | Sauvegarde complète | Restauration réussie. Les 5 000 ventes ont été retrouvées. | Journal de sauvegarde et requête dans `restore_full`. |

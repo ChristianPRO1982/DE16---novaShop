@@ -1,0 +1,5 @@
+fichier_entree,numero_ligne,motif
+categories.csv,2,nombre de colonnes invalide
+categories.csv,3,nombre de colonnes invalide
+clients.csv,2,email invalide
+clients.csv,3,email invalide

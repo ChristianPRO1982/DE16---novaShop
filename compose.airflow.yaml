@@ -24,8 +24,8 @@ services:
       OLAP_PORT: "5432"
       OLAP_ETL_PASSWORD: ${OLAP_ETL_PASSWORD:?Renseigner OLAP_ETL_PASSWORD dans .env}
       SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
-      DBT_LOG_PATH: /opt/novashop/var/airflow/dbt/logs
-      DBT_TARGET_PATH: /opt/novashop/var/airflow/dbt/target
+      DBT_ENGINE_LOG_PATH: /opt/novashop/var/airflow/dbt/logs
+      DBT_ENGINE_TARGET_PATH: /opt/novashop/var/airflow/dbt/target
     volumes:
       - airflow_data:/opt/airflow
       - ./var:/opt/novashop/var
