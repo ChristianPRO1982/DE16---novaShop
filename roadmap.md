@@ -6,14 +6,14 @@ Cochez une tâche une fois sa réalisation vérifiée. Les cases sous **Validati
 
 ## 1. Préparer l’environnement de travail
 
-- [ ] Choisir Python ou PySpark pour les ETL, puis choisir entre PostgreSQL local et PostgreSQL dans Docker.
-- [ ] Préparer deux bases PostgreSQL distinctes pour l’OLTP et l’OLAP, et configurer les connexions des ETL, de dbt et d’Airflow.
-- [ ] Repérer les CSV sous `brief/lots_1_et_2/`. Chaque lot fournit un état complet de ses fichiers. Les ventes arrivent à partir du lot 2.
-- [ ] Documenter l’installation, les paramètres de connexion et les commandes de lancement. Garder les secrets hors du dépôt.
+- [x] Retenir Python 3.12 avec uv pour les ETL et PostgreSQL 17 dans Docker Compose.
+- [x] Préparer deux instances PostgreSQL, chacune avec sa base et son volume. Vérifier les connexions avec Python et documenter les paramètres pour les ETL, dbt et Airflow.
+- [x] Repérer les CSV sous `brief/lots_1_et_2/`. Chaque lot fournit un état complet de ses fichiers. Les ventes arrivent à partir du lot 2.
+- [x] Documenter l’installation, les paramètres de connexion et les commandes de lancement. Garder les secrets hors du dépôt.
 
 **Validation**
 
-- [ ] Les deux connexions PostgreSQL fonctionnent et un membre de l’équipe peut préparer l’environnement en suivant la documentation.
+- [x] Le démarrage à partir de la documentation a été testé dans un environnement vierge. Les deux connexions PostgreSQL fonctionnent et un mot de passe erroné est refusé.
 
 ## 2. Modéliser et créer la base OLTP
 

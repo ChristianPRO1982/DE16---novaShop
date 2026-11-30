@@ -1,0 +1,38 @@
+name: novashop
+
+services:
+  oltp:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: novashop_oltp
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${OLTP_PASSWORD:?Renseigner OLTP_PASSWORD dans .env}
+    ports:
+      - "127.0.0.1:${OLTP_PORT:-5433}:5432"
+    volumes:
+      - oltp_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  olap:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: novashop_olap
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${OLAP_PASSWORD:?Renseigner OLAP_PASSWORD dans .env}
+    ports:
+      - "127.0.0.1:${OLAP_PORT:-5434}:5432"
+    volumes:
+      - olap_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  oltp_data:
+  olap_data:
