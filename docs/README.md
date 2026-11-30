@@ -2,7 +2,7 @@
 
 ## Connexions PostgreSQL
 
-Les ETL lancés depuis la machine hôte utilisent les paramètres ci-dessous. Le script `scripts/check_connections.py` vérifie que chaque connexion arrive sur la base attendue.
+Le script de contrôle utilise les paramètres ci-dessous. Ils serviront aussi aux futurs ETL lancés depuis la machine hôte.
 
 | Paramètre | OLTP | OLAP |
 | --- | --- | --- |
@@ -14,6 +14,12 @@ Les ETL lancés depuis la machine hôte utilisent les paramètres ci-dessous. Le
 | Variable du mot de passe dans `.env` | `OLTP_PASSWORD` | `OLAP_PASSWORD` |
 
 Chaque conteneur initialise sa base et son mot de passe lorsque son volume est vide. Pour changer le mot de passe après l’initialisation, le modifier dans PostgreSQL puis mettre sa valeur à jour dans `.env`.
+
+## Validation de l’environnement
+
+Avec `--wait`, Docker Compose attend que `pg_isready` confirme la disponibilité de PostgreSQL dans chaque conteneur. Le script Python s’authentifie ensuite depuis la machine hôte et compare le résultat de `SELECT current_database()` au nom attendu. Il renvoie le code `1` si une connexion échoue ou si le nom de la base diffère. [Script de contrôle](../scripts/check_connections.py)
+
+Le démarrage a été testé avec deux volumes vierges. Les deux connexions ont abouti. Un mot de passe OLTP erroné a provoqué un échec explicite, et le script a tout de même validé la connexion OLAP.
 
 ## Intégration de dbt et d’Airflow
 

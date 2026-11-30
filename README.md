@@ -1,8 +1,15 @@
 # NovaShop
 
+Le dépôt contient l’environnement local de la chaîne de données NovaShop et les fichiers CSV fournis pour le projet.
+
+## Choix techniques
+
+- **PostgreSQL 17 avec Docker Compose.** Le brief prévoit deux bases distinctes, `novashop_oltp` et `novashop_olap`. Chacune tourne dans son propre conteneur, avec un volume persistant et la possibilité de redémarrer séparément.
+- **Python 3.12 avec uv et psycopg.** Python convient au volume des CSV fournis. uv verrouille les dépendances pour reproduire l’environnement, et psycopg sert à vérifier les connexions aux deux bases.
+
 ## Démarrage local
 
-Prérequis · Docker avec Compose v2 et [uv](https://docs.astral.sh/uv/). uv gère l’environnement Python 3.12 du projet.
+Installer Docker avec Compose v2 et [uv](https://docs.astral.sh/uv/).
 
 Depuis la racine du dépôt, créer le fichier de configuration local une seule fois.
 
@@ -17,10 +24,16 @@ docker compose up -d --wait
 uv run --locked --env-file .env python scripts/check_connections.py
 ```
 
-Le script affiche une ligne `OK` par base. Pour arrêter les conteneurs en conservant les données, utiliser `docker compose down`.
+Le script affiche une ligne `OK` par base après avoir vérifié son nom. Pour arrêter les conteneurs en conservant les données, utiliser `docker compose down`.
 
-## Dossiers
+## Organisation du dépôt
 
-- [Brief et fichiers CSV](brief/)
-- [Documentation de développement](docs/)
-- [Livrables scolaires](rendu/)
+| Emplacement | Rôle |
+| --- | --- |
+| [`brief/`](brief/) | Sujet de l’école et CSV d’entrée des deux lots. |
+| [`docs/`](docs/README.md) | Documentation de développement et paramètres de connexion. |
+| [`rendu/`](rendu/README.md) | Réponses et livrables à remettre à l’école. |
+| [`scripts/`](scripts/) | Outils de développement, dont le contrôle des connexions PostgreSQL. |
+| [`compose.yaml`](compose.yaml) et [`.env.example`](.env.example) | Services Docker et modèle de configuration locale. Les mots de passe sont renseignés dans `.env`, ignoré par Git. |
+| [`pyproject.toml`](pyproject.toml) et [`uv.lock`](uv.lock) | Version de Python et dépendances du projet. |
+| [`roadmap.md`](roadmap.md) | Suivi des étapes et de leur validation. |
